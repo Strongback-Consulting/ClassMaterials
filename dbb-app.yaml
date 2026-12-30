@@ -1,0 +1,211 @@
+---
+# DBB zBuilder application configuration for the class materials.
+#
+# Based on IBM's MortgageApplication sample:
+#   https://github.com/IBM/dbb/tree/main/zBuilder/MortgageApplication
+# Changed for the folders and programs of this class.
+#
+# This file changes only what is different in this application. The compiler
+# options, data sets and steps come from the build configuration of your
+# system ($DBB_BUILD). Do not set compileParms for Cobol or PLI here: IBM's
+# default adds the options for CICS, Db2, debug and the Problems view.
+#
+# Purpose: IBM User Build of one program at a time. A full build of the class
+# materials is not expected to be clean. Some programs have errors on purpose,
+# some need copybooks that are not here, and some share a PROGRAM-ID.
+#
+# Keep this file next to zapp.yaml, which sends it to z/OS.
+
+version: 1.0.0
+application:
+  name: ClassMaterials
+  tasks:
+
+    # Which files can use which other files. Used by impact builds in a
+    # pipeline, not by User Build.
+    - task: ImpactAnalysis
+      variables:
+        - name: impactQueryPatterns
+          value:
+            - languageExt: cbl
+              dependencyPatterns:
+                - "${APP_DIR_NAME}/src/copy/*.cpy"      # Copybooks
+                - "${APP_DIR_NAME}/src/bms/*.bms"       # BMS maps
+                - "${APP_DIR_NAME}/src/cobol/*.cbl"     # Static calls
+                - "${APP_DIR_NAME}/src/asm/*.asm"       # Static calls
+            - languageExt: pli
+              dependencyPatterns:
+                - "${APP_DIR_NAME}/src/includes/*.inc"  # Include files
+                - "${APP_DIR_NAME}/src/bms/*.bms"       # BMS maps
+                - "${APP_DIR_NAME}/src/pli/*.pli"       # Static calls
+            - languageExt: asm
+              dependencyPatterns:
+                - "${APP_DIR_NAME}/src/asm/*.MAC"       # Macros
+                - "${APP_DIR_NAME}/src/asm/*.asm"       # Static calls
+            - languageExt: c
+              dependencyPatterns:
+                - "${APP_DIR_NAME}/src/h/*.h"           # Header files
+
+    # BMS maps. The other sample folders have maps with the same names.
+    - task: BMS
+      sources:
+        - "**/src/bms/*.bms"
+
+    - task: Cobol
+      sources:
+        - "**/src/cobol/*.cbl"
+      variables:
+        # IBM's default is the folder "copybook"
+        - name: dependencySearchPath
+          value: "search:${WORKSPACE}/?path=${APP_DIR_NAME}/src/copy/*.cpy"
+
+        # Subroutines: build these before the programs that call them
+        - name: fileBuildRank
+          value: 1
+          forFiles:
+            - "**/src/cobol/ADSORT.cbl"
+            - "**/src/cobol/CDAT3.cbl"
+            - "**/src/cobol/CLCTPCTB.cbl"
+            - "**/src/cobol/COBLOAN.cbl"
+            - "**/src/cobol/COBVALU.cbl"
+            - "**/src/cobol/DTEVAL.cbl"
+            - "**/src/cobol/HOSPCALC.cbl"
+            - "**/src/cobol/HOSPEDIT.cbl"
+            - "**/src/cobol/HOSPSORT.cbl"
+            - "**/src/cobol/HOSPSRCH.cbl"
+            - "**/src/cobol/ISAM2.cbl"
+            - "**/src/cobol/ISAMOS2.cbl"
+            - "**/src/cobol/SAM2.cbl"
+            - "**/src/cobol/SAM2V.cbl"
+            - "**/src/cobol/SAM3.cbl"
+            - "**/src/cobol/SAMII2.cbl"
+            - "**/src/cobol/SAMII3.cbl"
+            - "**/src/cobol/SAMOS2.cbl"
+            - "**/src/cobol/SAMOS3.cbl"
+            - "**/src/cobol/STRLTH.cbl"
+
+        # Compile these, but do not link them
+        - name: doLinkEdit
+          value: false
+          forFiles:
+            # Subroutines that become part of the calling program.
+            # SAM3 and COBLOAN are not in this list, because the labs link them.
+            - "**/src/cobol/ADSORT.cbl"
+            - "**/src/cobol/CDAT3.cbl"
+            - "**/src/cobol/CLCTPCTB.cbl"
+            - "**/src/cobol/COBVALU.cbl"
+            - "**/src/cobol/DTEVAL.cbl"
+            - "**/src/cobol/HOSPCALC.cbl"
+            - "**/src/cobol/HOSPEDIT.cbl"
+            - "**/src/cobol/HOSPSORT.cbl"
+            - "**/src/cobol/HOSPSRCH.cbl"
+            - "**/src/cobol/SAM2.cbl"
+            - "**/src/cobol/SAM2V.cbl"
+            - "**/src/cobol/SAMII2.cbl"
+            - "**/src/cobol/SAMII3.cbl"
+            - "**/src/cobol/SAMOS2.cbl"
+            - "**/src/cobol/SAMOS3.cbl"
+            - "**/src/cobol/STRLTH.cbl"
+            # IMS programs. IBM's default COBOL link step has no IMS library.
+            - "**/src/cobol/COBISTUB.cbl"
+            - "**/src/cobol/IDAT1.cbl"
+            - "**/src/cobol/IDAT1OS.cbl"
+            - "**/src/cobol/IMSSTUB.cbl"
+            - "**/src/cobol/IMSSTUB2.cbl"
+            - "**/src/cobol/ISAM1.cbl"
+            - "**/src/cobol/ISAM2.cbl"
+            - "**/src/cobol/ISAMOS1.cbl"
+            - "**/src/cobol/ISAMOS2.cbl"
+
+    - task: PLI
+      sources:
+        - "**/src/pli/*.pli"
+      variables:
+        # IBM's default is the folder "plinc"
+        - name: dependencySearchPath
+          value: "search:${WORKSPACE}/?path=${APP_DIR_NAME}/src/includes/*.inc"
+
+        # Subroutines: build first, and do not link
+        - name: fileBuildRank
+          value: 1
+          forFiles:
+            - "**/src/pli/EBUDP2.pli"
+            - "**/src/pli/EBUDP3.pli"
+            - "**/src/pli/PSAM2.pli"
+            - "**/src/pli/PSAM3.pli"
+            - "**/src/pli/PSAMM2.pli"
+            - "**/src/pli/PSAMM3.pli"
+            - "**/src/pli/PSAMOS2.pli"
+            - "**/src/pli/PSAMOS3.pli"
+        - name: doLinkEdit
+          value: false
+          forFiles:
+            - "**/src/pli/EBUDP2.pli"
+            - "**/src/pli/EBUDP3.pli"
+            - "**/src/pli/PSAM2.pli"
+            - "**/src/pli/PSAM3.pli"
+            - "**/src/pli/PSAMM2.pli"
+            - "**/src/pli/PSAMM3.pli"
+            - "**/src/pli/PSAMOS2.pli"
+            - "**/src/pli/PSAMOS3.pli"
+
+        # Compile and link with the IMS options and library
+        - name: isIMS
+          value: true
+          forFiles: "**/src/pli/IMSPLI.pli"
+
+    - task: Assembler
+      sources:
+        - "**/src/asm/*.asm"
+      variables:
+        # IBM's default is the folder "maclib". The extension is in capitals.
+        - name: dependencySearchPath
+          value: "search:${WORKSPACE}/?path=${APP_DIR_NAME}/src/asm/*.MAC"
+
+        # Subroutines: build first, and do not link
+        - name: fileBuildRank
+          value: 1
+          forFiles:
+            - "**/src/asm/ASAM2.asm"
+            - "**/src/asm/ASMSUB.asm"
+            - "**/src/asm/DATEVAL.asm"
+            - "**/src/asm/DISPARM.asm"
+        - name: doLinkEdit
+          value: false
+          forFiles:
+            - "**/src/asm/ASAM2.asm"
+            - "**/src/asm/ASMSUB.asm"
+            - "**/src/asm/DATEVAL.asm"
+            - "**/src/asm/DISPARM.asm"
+
+    # C and C++. IBM has one language definition for both. The folder src/cpp is
+    # not here, because some of its file names are too long for a member name.
+    - task: CPP
+      sources:
+        - "**/src/c/*.c"
+        - "**/src/c/*.cpp"
+      variables:
+        - name: dependencySearchPath
+          value: "search:${WORKSPACE}/?path=${APP_DIR_NAME}/src/h/*.h"
+
+        # IBM's default, "/CXX XPLINK", compiles as C++. These are C programs.
+        - name: compileParms
+          value: "XPLINK"
+          forFiles: "**/src/c/*.c"
+
+    # Do not look for load modules of files that are not linked
+    - task: ScanLoadModule
+      variables:
+        - name: skipScan
+          value: true
+          forFiles:
+            - "**/src/copy/**"
+            - "**/src/includes/**"
+            - "**/src/h/**"
+            - "**/src/bms/**"
+
+    # Remove ,${SDFHLOAD}.* if your system has no CICS
+    - task: ScannerInit
+      variables:
+        - name: loadModuleExcludeList
+          value: "${SCEELKED}.*,${SDFHLOAD}.*"
